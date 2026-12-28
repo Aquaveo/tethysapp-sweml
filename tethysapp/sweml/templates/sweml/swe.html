@@ -1,5 +1,6 @@
 {% extends "tethys_layouts/map_layout/map_layout.html" %}
-{% load static tethys_gizmos %}
+{% load static %}
+{% load tethys_gizmos %}
 
 {% block content_dependent_styles %}
   {{ block.super }}
@@ -7,39 +8,69 @@
 {% endblock %}
 
 
-{% block after_nav_header %}
-  {{ block.super }}
-  <form id="sweml-form"
-        action="{% url 'sweml:sweml' %}"
-        method="post">
-    {% csrf_token %}
-
-    <p>Select from the dropdown below to view SWE predictions and an interactive map.</p>
-
-    
-    {% gizmo SelectInput model_id %}
-    <div id="region-id-div" style="width:100%">{% gizmo SelectInput region_id %}</div>
-    {% gizmo date_picker date_picker %}
-    <br/>
-    <button type="submit" class="btn btn-success">
-      <span class="glyphicon glyphicon-play"></span> Update Map
-    </button>
-  </form>
-    <br/>
-    <div class="loading-text" style="display:none;">
-        <p>Loading Data...</p>
-    </div>
-    <div class="error-text" style="display:none;">
-        <p id="text-error-p"></p>
-    </div>
-    <br/>
-{% endblock %}
-
-
 {% block scripts %}
   {{ block.super }}
   <script src="{% static 'sweml/js/map.js' %}" type="text/javascript"></script>
+  {% if dev_sample_cells %}
+    {{ dev_sample_cells|json_script:"dev-sample-cells" }}
+    <script src="{% static 'sweml/js/dev_samples.js' %}" type="text/javascript"></script>
+  {% endif %}
 {% endblock %}
+
+{% block after_nav_header %}
+  {{ block.super }}
+  <br>
+  <form action="{% url 'sweml:sweml' %}" method="get">
+    <p>Select from the dropdown below to view SWE predictions and an interactive map.</p>
+    <div style="width:100%">{% gizmo SelectInput model_id %}</div>
+    <div id="region-id-div" style="width:100%">{% gizmo SelectInput region_id %}</div>
+    <div style="width:100%">{% gizmo date_picker date_picker %}</div>
+    <span class="btn-group ">
+        <a name="submit-go-to-map" class="btn btn-success" role="button" onclick="document.forms[0].submit();">
+            <span class="glyphicon glyphicon-play"></span>Update Map
+        </a>
+    </span>
+</form>
+{% if native_utah %}
+  <div id="native-utah-panel" style="margin-top:10px">
+    {% if native_plot_nav %}
+    <p style="margin-bottom:4px"><strong>Explore SWE Over Time</strong><br>
+       <small>Example cells (orange rings on the map) have predictions on several sampled dates. Pick one, then click Plot.</small></p>
+    <div id="native-time-buttons"></div>
+    <p id="native-time-status" style="margin-top:4px"></p>
+    {{ native_plot_nav|json_script:"native-plot-nav" }}
+    {% endif %}
+    <p style="margin-bottom:4px"><strong>Go to:</strong></p>
+    <div id="native-region-buttons"></div>
+    <label for="native-stat-select" style="margin-top:6px">Map shows:</label>
+    <select id="native-stat-select" class="form-control">
+      <option value="mean">Ensemble mean SWE</option>
+      <option value="median">Ensemble median SWE</option>
+      <option value="min">Minimum member SWE</option>
+      <option value="max">Maximum member SWE</option>
+      <option value="spread">Model spread (max minus min)</option>
+    </select>
+    <div style="margin-top:10px">
+    <p><strong>Utah snow water equivalent (SWE), 1-km cells, {{ native_date }} (experimental).</strong><br>
+       Historical machine-learning estimates from {{ native_members }} models. Select a 1-km cell to explore how much water is stored in
+       the snowpack. This is not a current snow measurement{% if not public_mode %}, and the data is read from a local development file{% endif %}.</p>
+    <p>Cells without a prediction are not drawn; excluded cells are not necessarily snow-free. Model spread is disagreement among the
+       models, not a confidence interval.</p>
+    </div>
+    <p style="margin-top:8px"><strong>Selected cell</strong> (click a 1-km cell):</p>
+    <div id="native-cell-info">None selected.</div>
+    {{ native_plot_cells|json_script:"native-plot-cells" }}
+  </div>
+{% endif %}
+{% if dev_sample_cells %}
+  <div id="dev-sample-panel" style="margin-top:10px">
+    <p><strong>Development only:</strong> go to a verified sample cell, then click <em>Plot</em> in its popup.</p>
+    <div id="dev-sample-buttons"></div>
+    <p id="dev-sample-status" style="margin-top:6px"></p>
+  </div>
+{% endif %}
+{% endblock %}
+
 
 
 {% block app_content %}
@@ -47,5 +78,7 @@
 
   <div id="legend" class="legend">
   </div>
-  
+  {% if native_utah %}
+    <div id="native-date-badge">Utah SWE, {{ native_date }}<br>Historical, experimental. Not current snow.</div>
+  {% endif %}
 {% endblock %}

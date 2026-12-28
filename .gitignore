@@ -1,6 +1,9 @@
+tethysapp/sweml/AWSaccessKeys.csv
+__pycache__/
+*.egg-info/
+*.geojson
 *.pydevproject
 *.project
-*.egg-info
 *.class
 *.pyo
 *.pyc
@@ -13,4 +16,4 @@ appworkspace/
 *.gpkg
 *.parquet
 *.csv
-*.geojson
+
